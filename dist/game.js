@@ -87,11 +87,14 @@ function scramble() {
 function render(){
   const found = new Set(), green = new Set();
   for(const line of lines){
-    const word = line.map(i => solution[order[i]]).join('').trimEnd();
-    if(word.length===3 && line[3]!==15) continue;
+    // Both short words must be contiguous and end beside the blank.
+    const short = line[3] === 15;
+    if(short && order[15] !== 15) continue;
+    const cells = short ? line.slice(0,3) : line;
+    const word = cells.map(i => solution[order[i]]).join('');
     if(targets.includes(word) && !found.has(word)){
       found.add(word);
-      line.forEach(i => green.add(i));
+      cells.forEach(i => green.add(i));
     }
   }
   const gap = order.indexOf(15);

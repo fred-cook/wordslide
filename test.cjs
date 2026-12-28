@@ -9,7 +9,7 @@ function clearInterval(){ callback=null; }
 function advance(ms){ now+=ms; if(callback) callback(); }
 const localStorage = {getItem(){return null},setItem(){}};
 function element(){
-  return {style:{}, classList:{toggle(){}}, setAttribute(){}, append(){},
+  return {style:{}, classList:{toggle(name,on){this[name]=on;}}, setAttribute(){}, append(){},
     addEventListener(){}, showModal(){this.open=true}};
 }
 const document = {
@@ -69,6 +69,26 @@ for(let k=0;k<grids.length;k++){
     if(other!==targets.join()) assert.ok(other.split(",").filter(w=>targets.includes(w)).length<=5);
   }
   assert.deepEqual(layouts.sort(),[solution,transpose].sort());
+  // A gap before the final letter breaks the short word. A crossing
+  // word can still colour individual tiles, but never the corner.
+  for(const line of [rows[3],columns[3]]){
+    const word=line.slice(0,3).map(i=>solution[i]).join('');
+    const label=labels[targets.indexOf(word)];
+    order=positions.slice();
+    render();
+    assert.ok(label.classList.found);
+    for(let i=2;i>=0;i--){
+      swap(line[i],line[i+1]);
+      render();
+      assert.equal(label.classList.found,false);
+      assert.equal(tiles[order[15]].classList.done,false);
+    }
+    // Place a complete four-letter target in the three-letter slot.
+    order=positions.slice();
+    line.forEach((cell,i)=>swap(cell,order.indexOf(i)));
+    render();
+    assert.equal(tiles[order[15]].classList.done,false,'corner coloured in puzzle '+(k+1));
+  }
   for(let n=0;n<5;n++){
     scramble();
     assert.equal(order[15],15);
