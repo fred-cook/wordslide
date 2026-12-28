@@ -26,6 +26,27 @@ function enumerate(prefix,remaining){
       enumerate([...prefix,word],remaining.filter(w=>w!==word));
   }
 }
+// Compare every visible permutation with the states reached by corner slides.
+function permutations(text){
+  if(!text) return [''];
+  return [...text].flatMap((letter,i) =>
+    permutations(text.slice(0,i)+text.slice(i+1)).map(rest=>letter+rest));
+}
+function checkCorner(layout){
+  const goal=[10,11,14,15].map(i=>layout[i]).join('');
+  assert.ok(new Set(goal.trim()).size<=2,layout);
+  const reached=new Set([goal]);
+  for(const state of reached){
+    const gap=state.indexOf(' ');
+    // In a row-major 2x2, flip the column bit or the row bit.
+    for(const i of [gap^1,gap^2]){
+      const next=[...state];
+      [next[gap],next[i]]=[next[i],next[gap]];
+      reached.add(next.join(''));
+    }
+  }
+  assert.deepEqual(reached,new Set(permutations(goal)),layout);
+}
 const wordSets=new Set();
 const dictionary=new Set(fs.readFileSync(__dirname+'/words.txt','utf8').toUpperCase().trim().split('\\n'));
 assert.equal(grids.length,300);
@@ -38,6 +59,10 @@ for(let k=0;k<grids.length;k++){
   wordSets.add(targets.join());
   layouts.length=0;
   enumerate([],targets);
+  assert.ok(new Set(solution.trim()).size>=8);
+  for(const other of wordSets){
+    if(other!==targets.join()) assert.ok(other.split(",").filter(w=>targets.includes(w)).length<=5);
+  }
   assert.deepEqual(layouts.sort(),[solution,transpose].sort());
   for(let n=0;n<5;n++){
     scramble();
@@ -72,6 +97,7 @@ for(let k=0;k<grids.length;k++){
     assert.deepEqual(saved,order);
   }
   for(const layout of layouts){
+    checkCorner(layout);
     order=layout===solution?positions.slice():columns.flat();
     swap(15,14);
     render();
@@ -84,5 +110,5 @@ for(let k=0;k<grids.length;k++){
 assert.equal(current,0);
 assert.equal(wordSets.size,300);
 assert.ok(targets.every(w=>!previous.includes(w)));
-console.log('Verified 300 grids, both solutions each, 1500 shuffles and controls.');
+console.log('Verified 300 grids, all corner permutations in both solutions, 1500 shuffles and controls.');
 `);

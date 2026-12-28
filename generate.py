@@ -41,28 +41,48 @@ def layouts(rows=()):
 def lines(grid):
     return [grid[i:i+4] for i in range(0,16,4)] + [grid[i::4] for i in range(4)]
 
-groups = {}
-for grid in layouts():
-    key = tuple(sorted(lines(grid)))
-    if len(set(key))==8 and len(set(grid))>=8:
-        groups.setdefault(key,[]).append(grid)
-choices = [pair[0] for pair in groups.values() if len(pair)==2]
-print(len(choices))
-rng=random.Random(2048)
-rng.shuffle(choices)
-chosen=['PLAYLOREUSESSEA']
-bank = {g:set(lines(g)) for g in choices}
-previous = set(lines(chosen[0]))
-first = previous
-counts = Counter(previous)
-while len(chosen)<300:
-    allowed = (g for g,targets in bank.items()
-               if len(targets & previous)==0 and
-               (len(chosen)<299 or not targets & first))
-    grid = min(allowed, key=lambda g: sum(counts[w] for w in bank[g]))
-    previous = bank[grid]
-    counts.update(previous)
-    chosen.append(grid)
-    bank = {g:t for g,t in bank.items() if len(t & previous)<=5}
-print(len(chosen), len(counts), counts.most_common(5))
-Path('dist/grids.js').write_text('const grids = '+json.dumps(chosen,indent=2)+';\n')
+def easy_corner(grid):
+    # The last cell is the implied blank. The other three must include a pair.
+    return len({grid[10], grid[11], grid[14]}) <= 2
+
+
+def candidates():
+    # Group before filtering the corner so no extra solution goes undetected.
+    groups = {}
+    for grid in layouts():
+        key = tuple(sorted(lines(grid)))
+        if len(set(key)) == 8 and len(set(grid)) >= 8:
+            groups.setdefault(key, []).append(grid)
+    pairs = [pair for pair in groups.values() if len(pair) == 2]
+    choices = [pair[0] for pair in pairs if all(map(easy_corner, pair))]
+    print(f"{len(pairs)} transpose pairs, {len(choices)} with a repeated corner letter")
+    return choices
+
+
+def select(choices, size=300):
+    random.Random(2048).shuffle(choices)
+    bank = {grid: set(lines(grid)) for grid in choices}
+    chosen = []
+    counts = Counter()
+    first = set()
+    previous = set()
+    while len(chosen) < size:
+        allowed = (g for g, targets in bank.items()
+                   if targets.isdisjoint(previous)
+                   and (len(chosen) < size-1 or targets.isdisjoint(first)))
+        grid = min(allowed, key=lambda g: sum(counts[w] for w in bank[g]), default=None)
+        if grid is None:
+            raise ValueError(f"Could only select {len(chosen)} grids. Expand words.txt.")
+        previous = bank[grid]
+        if not chosen:
+            first = previous
+        counts.update(previous)
+        chosen.append(grid)
+        bank = {g: t for g, t in bank.items() if len(t & previous) <= 5}
+    print(f"{len(chosen)} puzzles using {len(counts)} distinct words")
+    return chosen
+
+
+if __name__ == "__main__":
+    chosen = select(candidates())
+    Path("dist/grids.js").write_text("const grids = " + json.dumps(chosen, indent=2) + ";\n")
