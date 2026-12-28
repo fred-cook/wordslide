@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wordslide</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#202039;--paper:#fffdf4;--orange:#ff7958;--purple:#a99af5;--mint:#93e4bc}
+body{margin:0;color:var(--ink);background:radial-gradient(#e4dfd2 .9px, transparent 1px) center/18px 18px,#faf7ed;font:1rem Arial,sans-serif;min-height:100svh;display:grid;place-items:center}
+main{width:min(92vw,49svh,440px);min-width:min(92vw,332px);padding:24px 0 28px}
+h1{text-align:center;font:bold italic clamp(3rem,7.6svh,4.4rem)/1 Arial,sans-serif;letter-spacing:-.075em;margin:0}
+h1 span{color:var(--orange);-webkit-text-stroke:1.8px var(--ink);text-shadow:1px 3px var(--ink)}
+h1 svg{width:.59em;margin-right:.05em}
+p{line-height:1.45}
+main>p{text-align:center;margin:10px 0 22px}
+nav,header,.controls{display:flex;align-items:center;justify-content:space-between;gap:9px}
+nav{margin-bottom:14px}
+button{color:inherit;cursor:pointer;background:var(--paper);border:2px solid;border-radius:12px;font: bold 1rem Arial;box-shadow:0 3px var(--ink);touch-action:manipulation}
+button:focus-visible{outline:4px solid #1761d8;outline-offset:2px}
+.controls button,dialog button{display:grid;place-items:center;height:40px;min-width:41px}
+.controls button:last-child,dialog button{background:var(--orange);padding:0 14px;display:flex;align-items:center;gap:8px}
+.controls svg{height:21px;width:21px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.controls button:active,dialog button:active{transform:translateY(2px);box-shadow:0 1px}
+button:disabled svg{opacity:.45}
+button:disabled{cursor:default}
+.moves,header{font-weight:bold;font-size:1.125rem}
+#moves{font-variant-numeric:tabular-nums;margin-left:4px}
+#board{background:#9183d5;border:3px solid;border-radius:23px;box-shadow:0 5px var(--ink),inset 0 4px #7569ba;position:relative;aspect-ratio:1;touch-action:none;user-select:none}
+.tile{position:absolute;width:22%;height:21.3%;font-size:clamp(2rem,min(10vw,5.4svh),3.1rem);font-weight:900;line-height:1;box-shadow:inset 0 -5px #e2dbca,0 3px var(--ink);border:2.5px solid;border-radius:15%;padding:0 0 4px;transition:left .13s,top .13s,background .18s}
+.tile[aria-disabled=true]{cursor:default}
+.tile.done,.found{background:var(--mint);box-shadow:inset 0 -4px #63c797,0 3px var(--ink)}
+@media(hover:hover){button:enabled:not([aria-disabled=true]):hover{background:#ffdf89}}
+header{margin:28px 0 12px}
+#count{font-size:1rem}
+#words{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+#words span{font-size:.97rem;font-weight:bold;text-align:center;letter-spacing:.07em;border:1.6px solid;border-radius:10px;padding:8px 0;box-shadow:0 2px}
+#words span:not(.found){background:#ede8ff}
+.found{text-decoration:line-through}
+dialog{width:min(90vw,390px);color:inherit;background:var(--paper);border:3px solid;border-radius:20px;box-shadow:0 5px;padding:24px}
+dialog::backdrop{background:#19163270}
+h2{margin:0}
+dialog button{margin:20px auto 0}
+summary{font-weight:bold;cursor:pointer}
+@media(max-width:390px),(max-height:740px){main{padding:14px 0 20px}main>p{margin:8px 0 13px}header{margin:20px 0 9px}.controls{gap:6px}.controls button:last-child{padding:0 9px}.moves{font-size:1rem}}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}}
+</style>
+<main>
+<h1><svg aria-hidden="true" viewBox="0 0 44 40"><path d="M13 6H41M4 19H35M13 32H29" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>Word<span>slide</span></h1>
+<p>Slide the tiles to make words across and down.</p>
+<nav>
+<div class="moves">Moves <b id="moves">0</b></div>
+<div class="controls">
+<button id="help" title="How to play" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 5 2.3Q12 12.5 12 14M12 17v.1"/></svg></button>
+<button id="undo" title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M4 10h10q7 0 7 9"/></svg></button>
+<button id="shuffle"><svg viewBox="0 0 24 24"><path d="M3 6h2c6 0 8 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 4-3m6-7q1-2 4-2h2m-3-3 3 3-3 3"/></svg>Shuffle</button>
+</div></nav>
+<div id="board" role="group" aria-label="Sliding puzzle"></div>
+<header>Target words <span id="count" aria-live="polite"></span></header>
+<div id="words"></div>
+</main>
+<dialog id="rules"><h2>How to play</h2>
+<p>Tap a tile next to the gap, swipe, or use the arrow keys. The letter slides in the direction you choose.</p>
+<p>Make all eight words at once, reading left to right and top to bottom. Leave the bottom-right corner empty. The last row and column each spell three letters.</p>
+<p>Green tiles belong to a completed word. You can still move them. Shuffle starts a fresh arrangement.</p>
+<details><summary>Reveal one possible layout</summary><pre id="answer"></pre></details>
+<form method="dialog"><button>Got it</button></form></dialog>
+<dialog id="win"><h2>All eight words!</h2><p id="result"></p><form method="dialog"><button>View board</button></form></dialog>
+<script src="game.js"></script>
+</html>
