@@ -4,6 +4,8 @@ Open dist/index.html directly or serve the entire dist/ directory. Fonts and lic
 
 Tap any letter in the gap's row or column. Each tile between the chosen letter and the gap slides along with it. The whole slide counts as one move and Undo reverses it. Arrow keys and swipes slide one tile. Complete all eight target words simultaneously with the gap at bottom right. Help includes a possible layout.
 
+The timer starts on the first legal slide and stops when you solve the puzzle. Undoing a win resumes the timer. Shuffle, New grid and refresh reset it.
+
 New grid advances through 300 numbered puzzles before returning to 001. The browser remembers the puzzle number when local storage is available. Refresh or Shuffle reshuffles the current puzzle and clears its move history.
 
 ## Generating puzzles

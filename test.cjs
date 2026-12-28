@@ -2,6 +2,11 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const elements = {};
+let now=0, callback=null;
+const performance={now:()=>now};
+function setInterval(fn){ assert.equal(callback,null); callback=fn; return 1; }
+function clearInterval(){ callback=null; }
+function advance(ms){ now+=ms; if(callback) callback(); }
 const localStorage = {getItem(){return null},setItem(){}};
 function element(){
   return {style:{}, classList:{toggle(){}}, setAttribute(){}, append(){},
@@ -110,5 +115,34 @@ for(let k=0;k<grids.length;k++){
 assert.equal(current,0);
 assert.equal(wordSets.size,300);
 assert.ok(targets.every(w=>!previous.includes(w)));
+// Clock starts only on a legal move, including a multi-tile tap.
+move(0);
+advance(5000);
+assert.equal(get('timer').textContent,'00:00');
+move(12);
+advance(61250);
+get('undo').onclick();
+advance(1000);
+assert.equal(get('timer').textContent,'01:02');
+order=positions.slice();
+swap(15,14);
+slide(-1);
+advance(10000);
+assert.equal(get('timer').textContent,'01:02');
+assert.match(get('result').textContent,/01:02/);
+get('undo').onclick();
+advance(2000);
+assert.equal(get('timer').textContent,'01:04');
+get('shuffle').onclick();
+advance(5000);
+assert.equal(get('timer').textContent,'00:00');
+slide(1);
+advance(3601000);
+assert.equal(get('timer').textContent,'60:01');
+get('new').onclick();
+advance(5000);
+assert.equal(get('timer').textContent,'00:00');
+assert.equal(callback,null);
+console.log('Verified timer start, finish, undo, shuffle and new grid.');
 console.log('Verified 300 grids, all corner permutations in both solutions, 1500 shuffles and controls.');
 `);
