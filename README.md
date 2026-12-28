@@ -79,6 +79,6 @@ and checks 1,500 shuffles, game controls and word variety.
 ## Website
 
 The website's Pages workflow copies `dist/` from the public
-`fred-cook/wordslide` main branch to `/wordslide/` on each build. Keep
-the website's bundled fallback in sync by copying `dist/` into its
-`wordslide/` directory when releasing a new set.
+`fred-cook/wordslide` main branch to `/wordslide/` on each build.
+Publish game updates by pushing the updated `dist/` files to this
+repository's main branch. No website commit is needed.
