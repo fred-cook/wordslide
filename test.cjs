@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const elements = {};
+const localStorage = {getItem(){return null},setItem(){}};
 function element(){
   return {style:{}, classList:{toggle(){}}, setAttribute(){}, append(){},
     addEventListener(){}, showModal(){this.open=true}};
@@ -11,7 +12,7 @@ const document = {
   createElement: element, querySelector: ()=>null,
   addEventListener(type,fn){this[type]=fn}
 };
-eval(fs.readFileSync(__dirname+'/dist/game.js','utf8')+`
+eval(fs.readFileSync(__dirname+'/dist/grids.js','utf8')+fs.readFileSync(__dirname+'/dist/game.js','utf8')+`
 const layouts=[];
 function enumerate(prefix,remaining){
   if(prefix.length===4){
@@ -25,34 +26,63 @@ function enumerate(prefix,remaining){
       enumerate([...prefix,word],remaining.filter(w=>w!==word));
   }
 }
-enumerate([],targets);
-assert.deepEqual(layouts.sort(),[solution,transpose].sort());
-for(let n=0;n<500;n++){
-  scramble();
-  assert.equal(order[15],15);
-  assert.equal(get('count').textContent,'0 / 8');
-  for(const goal of layouts)
-    assert.ok(positions.filter(i=>solution[order[i]]!==goal[i]).length>=11);
-  const saved=order.slice();
-  document.keydown({key:'ArrowLeft',preventDefault(){}});
-  assert.deepEqual(saved,order);
-  document.keydown({key:'ArrowRight',preventDefault(){}});
-  assert.equal(order[14],15);
-  get('undo').onclick();
-  assert.deepEqual(saved,order);
-  tiles[order[11]].onclick();
-  assert.equal(order[11],15);
-  board.onpointerdown({isPrimary:true,clientX:10,clientY:200});
-  board.onpointerup({clientX:10,clientY:100});
-  assert.deepEqual(saved,order);
+const wordSets=new Set();
+const dictionary=new Set(fs.readFileSync(__dirname+'/words.txt','utf8').toUpperCase().trim().split('\\n'));
+assert.equal(grids.length,300);
+let previous=[];
+for(let k=0;k<grids.length;k++){
+  assert.equal(current,k);
+  assert.equal(new Set(targets).size,8);
+  assert.ok(targets.every(w=>dictionary.has(w) && !previous.includes(w)));
+  previous=targets;
+  wordSets.add(targets.join());
+  layouts.length=0;
+  enumerate([],targets);
+  assert.deepEqual(layouts.sort(),[solution,transpose].sort());
+  for(let n=0;n<5;n++){
+    scramble();
+    assert.equal(order[15],15);
+    assert.equal(get('count').textContent,'0 / 8');
+    for(const goal of layouts)
+      assert.ok(positions.filter(i=>solution[order[i]]!==goal[i]).length>=11);
+    const saved=order.slice();
+    tiles[order[0]].onclick();
+    assert.deepEqual(order,saved);
+    for(const step of [1,4]){
+      for(const distance of [2,3]){
+        const target=15-distance*step;
+        tiles[order[target]].onclick();
+        assert.equal(order[target],15);
+        for(let j=15;j>target;j-=step) assert.equal(order[j],saved[j-step]);
+        assert.equal(historyStack.length,1);
+        get('undo').onclick();
+        assert.deepEqual(order,saved);
+      }
+    }
+    document.keydown({key:'ArrowLeft',preventDefault(){}});
+    assert.deepEqual(saved,order);
+    document.keydown({key:'ArrowRight',preventDefault(){}});
+    assert.equal(order[14],15);
+    get('undo').onclick();
+    assert.deepEqual(saved,order);
+    tiles[order[11]].onclick();
+    assert.equal(order[11],15);
+    board.onpointerdown({isPrimary:true,clientX:10,clientY:200});
+    board.onpointerup({clientX:10,clientY:100});
+    assert.deepEqual(saved,order);
+  }
+  for(const layout of layouts){
+    order=layout===solution?positions.slice():columns.flat();
+    swap(15,14);
+    render();
+    slide(-1);
+    assert.ok(won && get('win').open);
+    assert.equal(get('count').textContent,'8 / 8');
+  }
+  get('new').onclick();
 }
-for(const layout of layouts){
-  order=layout===solution?positions.slice():columns.flat();
-  swap(15,14);
-  render();
-  slide(-1);
-  assert.ok(won && get('win').open);
-  assert.equal(get('count').textContent,'8 / 8');
-}
-console.log('Verified both solutions, 500 shuffles and tile controls.');
+assert.equal(current,0);
+assert.equal(wordSets.size,300);
+assert.ok(targets.every(w=>!previous.includes(w)));
+console.log('Verified 300 grids, both solutions each, 1500 shuffles and controls.');
 `);
